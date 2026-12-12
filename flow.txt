@@ -1,0 +1,6 @@
+--- Place Order flow ---
+1. Customer fills in their "name" and "phone number". The form would have a simple phone number validator (which you already did in the demo).
+2. It'll construct the order message that append something like GUID or hash, then it'll generate a `wa.me` link. There will be a button like "Click here to confirm your order". This is so that the backend can confirm and cross-check the incoming order from the website and the message received from the customer.
+  The template message is would have a disclaimer like "DO NOT ALTER THIS MESSAGE!"
+3. Once the server received it from Twilio, the server then generate a message for the customer and outbound it.
+4. The server then update the website on the customer side. Kinda like how WhatsApp web instantly refreshed when the backend confirmed it.

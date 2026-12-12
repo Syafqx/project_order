@@ -1,0 +1,17 @@
+## Front-end phone number validation with regex
+Our approach would be to first strip all whitespaces, hyphens, and parentheses. Leaving a *raw number* that is then process on other regex stage.
+```JS
+// Remove all whitespaces, hyphens, and parentheses
+const cleanedPhone = rawInput.replace(/[\s\-\(\)]/g, '');
+```
+
+
+Option A: Accepts BOTH +60 and 0 formats (Single Input Field)  
+This pattern validates mobile, landline, and IP telephony numbers in either local (0...) or international (+60... or 60...) formats.
+```
+^(?:\+?60|0)(?:1[0-9]\d{7,8}|3\d{8}|[4-79]\d{7}|8[2-9]\d{7,8})$
+```
+
+The Updated Regex (Accepts dropped 0): `^(?:\+?60|0)?(?:1[0-9]\d{7,8}|3\d{8}|[4-79]\d{7}|8[2-9]\d{7,8})$`
+Stricter:                              `/^(?:\+?60|0)?(?:1[15]\d{8}|1[02346789]\d{7}|3\d{8}|[4-79]\d{7}|8[2-9]\d{7,8})$/`
+Dropped land number:                   `/^(?:\+?60|0)?1(?:[15]\d{8}|[02346789]\d{7})$/`

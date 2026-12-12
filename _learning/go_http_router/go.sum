@@ -1,0 +1,4 @@
+github.com/nyaruka/phonenumbers/v2 v2.0.16 h1:3B/JxRqpACmsO/JgCr9d8ukR/s9VzH4RNrY7Zt/eSCM=
+github.com/nyaruka/phonenumbers/v2 v2.0.16/go.mod h1:ch3CB5vKpdcQXyRLWm+ELlEdiUwagKR6pYvXgVXRiN0=
+google.golang.org/protobuf v1.36.11 h1:fV6ZwhNocDyBLK0dj+fg8ektcVegBBuEolpbTQyBNVE=
+google.golang.org/protobuf v1.36.11/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=

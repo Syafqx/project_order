@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testing Alpine.js</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="script.js"></script>
+</head>
+<body>
+    <div x-data="counter">
+        <p>Current value: <span x-text="count1"></span>  ->  <span x-text="count2"></span></p>
+        <button x-on:click="count1++">+</button>
+        <button x-on:click="count1--">-</button>
+        <button x-on:click="count2++">+</button>
+        <button x-on:click="count2--">-</button>
+    </div>
+</body>
+</html>

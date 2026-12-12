@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Homemade Kitchen – order ahead</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet"> -->
+  <!-- <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script> -->
+   <script defer src="alpine.js"></script>
+  <script src="script.js"></script>
+</head>
+<body x-data="app()">
+
+<header class="top">
+  <h1>Homemade Kitchen</h1>
+  <button class="cartbtn" @click="sheet=true" aria-label="Open cart">🛒
+    <span class="badge" :class="{bump}" x-show="count" x-text="count" x-cloak></span>
+  </button>
+</header>
+
+<div id="nojs" hidden>This page needs a script that your browser or host blocked. Download the file and open it locally.</div>
+
+<main>
+  <!-- MENU -->
+  <section class="view" x-show="view==='menu'" x-cloak>
+    <p class="muted">Baked at home, ready for pickup at our gate. Pay when you collect.</p>
+    <div class="grid">
+      <template x-for="i in items" :key="i.id">
+        <article class="tile">
+          <div class="pic" :style="`background:${i.bg}`">
+            <span x-text="i.emoji"></span>
+            <span class="stock" :class="{flash:flash[i.id],out:!i.stock}" :data-stock="i.id" x-text="i.stock ? i.stock+' left' : 'Sold out'"></span>
+          </div>
+          <div class="body">
+            <div class="row"><h2 x-text="i.name"></h2><b x-text="money(i.price)"></b></div>
+            <p x-text="i.desc"></p>
+            <template x-if="!i.stock"><button class="btn" disabled>Sold out</button></template>
+            <template x-if="i.stock && !q(i.id)"><button class="btn" @click="add(i)">Add to cart</button></template>
+            <template x-if="i.stock && q(i.id)">
+              <div class="step"><button @click="sub(i)" aria-label="Remove one">−</button><span x-text="q(i.id)"></span><button @click="add(i)" aria-label="Add one">+</button></div>
+            </template>
+          </div>
+        </article>
+      </template>
+    </div>
+  </section>
+
+  <!-- TRACK -->
+  <section class="view" x-show="view==='track'" x-cloak>
+    <h2>Track your order</h2>
+    <p class="muted">Enter your order number and the last 4 digits of the phone number you ordered with.</p>
+    <div class="card">
+      <label>Order number<input inputmode="numeric" x-model="trk.no" placeholder="101"></label>
+      <label>Last 4 digits of phone<input inputmode="numeric" maxlength="4" x-model="trk.pin"></label>
+      <button class="btn" @click="find()">Check status</button>
+    </div>
+    <template x-if="found">
+      <div class="card">
+        <h3 x-text="'Order #'+found.no"></h3>
+        <ol class="steps"><template x-for="(s,n) in steps" :key="n"><li :class="{on:n<=found.status}" x-text="s"></li></template></ol>
+        <button class="link" x-show="found.status<2" @click="advance()">Demo: move to the next status</button>
+      </div>
+    </template>
+    <p class="muted" x-show="searched && !found">No order matches. Check the number and the 4 digits.</p>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="view" x-show="view==='contact'" x-cloak>
+    <h2>Contact us</h2>
+    <div class="card">
+      <p style="margin:0">Find us by the banner on our gate. Open most days from morning until the bread runs out.</p>
+      <a class="btn" :href="'https://wa.me/'+WHATSAPP" target="_blank" rel="noopener">Message us on WhatsApp</a>
+    </div>
+  </section>
+
+  <!-- ORDER PLACED -->
+  <section class="view" x-show="view==='done'" x-cloak>
+    <template x-if="last">
+      <div class="card center">
+        <p class="muted" style="margin:0">Thank you, <span x-text="last.name"></span>. Your order number is</p>
+        <div class="big" x-text="'#'+last.no"></div>
+        <p style="margin:0" x-text="last.lines.join(', ')"></p>
+        <p style="margin:0">Total <b x-text="money(last.total)"></b>, pay on pickup.</p>
+        <p class="muted" style="margin:0">To track it, use this number and the last 4 digits of your phone.</p>
+        <a class="btn" :href="waLink(last)" target="_blank" rel="noopener">Send order number on WhatsApp</a>
+        <button class="link" @click="view='menu'">Back to the menu</button>
+      </div>
+    </template>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <template x-for="tab in tabs" :key="tab.id">
+    <button :class="{on:view===tab.id}" @click="view=tab.id; window.scrollTo(0,0)" :aria-current="view===tab.id ? 'page' : null">
+      <span x-text="tab.icon"></span><small x-text="tab.label"></small>
+    </button>
+  </template>
+</nav>
+
+<!-- CART + CHECKOUT SHEET -->
+<div class="back" x-show="sheet" x-transition.opacity @click="sheet=false" x-cloak></div>
+<div class="sheet" x-show="sheet" x-cloak role="dialog" aria-label="Your order"
+     x-transition:enter="tr" x-transition:enter-start="off" x-transition:enter-end="on"
+     x-transition:leave="tr" x-transition:leave-start="on" x-transition:leave-end="off">
+  <div class="row"><h2>Your order</h2><button class="x" @click="sheet=false" aria-label="Close">✕</button></div>
+  <p class="muted" x-show="!count">Your cart is empty. Add something from the menu.</p>
+  <template x-for="i in lines" :key="i.id">
+    <div class="line"><span x-text="q(i.id)+'× '+i.name"></span><b x-text="money(q(i.id)*i.price)"></b></div>
+  </template>
+  <div x-show="count" style="display:grid;gap:.8rem">
+    <div class="line tot"><span>Total</span><b x-text="money(total)"></b></div>
+    <label>Name<input x-model="f.name" autocomplete="name"><small class="err" x-text="errors.name"></small></label>
+    <label>Phone number<input x-model="f.phone" type="tel" autocomplete="tel" placeholder="012-345 6789"><small class="err" x-text="errors.phone"></small></label>
+    <button class="btn" @click="place()">Place order</button>
+  </div>
+</div>
+
+<div class="toast" x-show="toast" x-transition x-text="toast" x-cloak></div>
+
+<script>
+/* If the host blocks Alpine (it needs to evaluate expressions), say so instead of showing a blank page. */
+setTimeout(()=>{if(!document.body._x_dataStack)document.getElementById('nojs').hidden=false},2500);
+</script>
+</body>
+</html>

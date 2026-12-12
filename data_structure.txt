@@ -1,0 +1,60 @@
+* Item
+id                  int      unique id (used as primary key)
+name                str      name
+desc                str      description
+price_original      int      original price
+price_discounted    int      discounted final price, this field can be null if no discount
+stock_count         int      stock left
+images              json     url of the images
+
+
+* Order
+id                  int      unique id (used as primary key)
+order_num           int      generated order number
+order_items         json     s
+name                str      name
+phone_num           str      phone number, stored in E164 format
+firstTime           bool     mark the order entry as first time based on phone number  <-- Get rid of this. We can use query.
+order_count         int      keep track of subsequent order based on phone number. will increment by one, doesn't matter if the order cancelled <-- Get rid of this. We can use query.
+time_order_placed    int      time when the order is placed (time in epoch. will handle the formatting in dashboard)
+time_picked_up       int      time when the order is picked up (time in epoch. will handle the formatting in dashboard)
+is_cancelled        bool     if order log is cancelled  <-- Get rid of this. We can use query and order_status instead.
+order_status        str      *poor man* text enum with CHECK. used to keep track current order status (like preparing, ready to pickup), and also whether if the order is completed or cancelled.
+cancelled_reason    int      can be empty if the order not cancelled. can be *poor man* integer enum, or put a whole predefine sentences.
+
+* User (not a table, just a query plan)
+phone_num           str      phone number, stored in E164 format
+names               []str    i use array here because the customer might uses different name. will be automatically converted into lowercase. don't add new array item if name already exist inside the array.
+order_nums          []int    keep track of order number of this user. including both completed and cancelled.
+order_total         int      total order count. no matter the status
+order_completed     int      total completed order
+order_cancelled     int      total cancelled order
+
+
+------
+
+Option 1: The TEXT + CHECK Constraint (Recommended for Beginners)
+
+This method stores the status as short text strings but uses a CHECK rule to ensure only your 4 specific states are allowed. If someone tries to insert 'shippedd' (a typo), SQLite will reject it and throw an error.
+```
+CREATE TABLE orders (
+    order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_name TEXT NOT NULL,
+    total_amount REAL NOT NULL,
+    -- The status column with the check constraint:
+    status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'shipped', 'cancelled'))
+);
+
+```
+##
+Option 2: The INTEGER + CHECK Constraint (More Efficient)
+
+If you want to save every byte of space or map the states directly to an Enum in your programming code (like Python, JavaScript, or C#), you can store them as numbers.
+```
+CREATE TABLE orders (
+    order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_name TEXT NOT NULL,
+    status INTEGER NOT NULL CHECK (status IN (0, 1, 2, 3)) 
+    -- 0: pending, 1: processing, 2: shipped, 3: cancelled
+);
+```
