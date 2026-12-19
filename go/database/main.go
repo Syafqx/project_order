@@ -1,0 +1,239 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/url"
+
+	_ "modernc.org/sqlite"
+)
+
+const schema = `
+	CREATE TABLE IF NOT EXISTS items (
+		id                  INTEGER PRIMARY KEY,
+		name                TEXT    NOT NULL,
+		description         TEXT,
+		price_original      INTEGER NOT NULL
+								CHECK (price_original >= 0),
+		price_discounted    INTEGER
+								CHECK (
+									price_discounted IS NULL OR
+									(price_discounted >= 0 AND price_discounted <= price_original)
+								),
+		stock_count         INTEGER NOT NULL DEFAULT 0
+								CHECK (stock_count >= 0),
+		is_active           INTEGER NOT NULL DEFAULT 1
+								CHECK (is_active IN (0, 1)),
+		images              TEXT -- I think using JSON here to hold links for the images should be fine.
+								CHECK (
+									images IS NULL OR (
+										json_valid(images) AND
+										json_type(images) = 'array'
+									)
+								)
+	) STRICT;
+
+
+	CREATE TABLE IF NOT EXISTS orders (
+		id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+		order_number        TEXT NOT NULL UNIQUE,
+		order_status        TEXT NOT NULL DEFAULT 'pending'
+								CHECK (order_status IN (
+									'pending',
+									'confirmed',
+									'preparing',
+									'ready',
+									'picked_up',
+									'cancelled')
+								),
+		total_price         INTEGER NOT NULL
+								CHECK (total_price >= 0),
+
+		time_order_placed   INTEGER NOT NULL,
+		time_picked_up      INTEGER
+								CHECK (
+									time_picked_up IS NULL OR
+									time_picked_up >= time_order_placed
+								),
+
+		name                TEXT NOT NULL,
+		phone_num           TEXT NOT NULL
+								CHECK (phone_num GLOB '+[0-9]*'),
+
+		cancelled_reason    TEXT DEFAULT NULL -- Can be NULL if the order is completed. Just some additional information. You can leave it NULL too if you're *lazy*.
+	) STRICT;
+	CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(phone_num);
+
+
+	CREATE TABLE IF NOT EXISTS order_items (
+		order_id            INTEGER NOT NULL REFERENCES orders(id),
+		item_id             INTEGER NOT NULL REFERENCES items(id),
+		qty                 INTEGER NOT NULL CHECK (qty > 0),
+		unit_price          INTEGER NOT NULL CHECK (unit_price >= 0),
+		PRIMARY KEY         (order_id, item_id)
+	) STRICT;
+`
+
+
+func initDB(dbPath string) (*sql.DB, error) {
+	params := url.Values{}
+	params.Add("_pragma", "journal_mode(WAL)")
+	params.Add("_pragma", "busy_timeout(5000)")
+	params.Add("_pragma", "synchronous(NORMAL)")
+	params.Add("_pragma", "foreign_keys(ON)")
+	params.Add("_pragma", "cache_size(-20000)") // negative = KiB, so ~20 MB
+	params.Add("_txlock", "immediate")          // BEGIN IMMEDIATE for db.Begin()/BeginTx()
+
+	// Note: dbPath is not escaped. Fine for plain paths like ./app.db,
+	// but a path containing ? or # would break the DSN.
+	dsn := fmt.Sprintf("file:%s?%s", dbPath, params.Encode())
+
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+
+	db.SetMaxOpenConns(1)
+
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return db, nil
+}
+
+func createTables(db *sql.DB) error{
+	tx, err := db.Begin()        // sends BEGIN IMMEDIATE (because of _txlock)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()          // safety net, see below
+	
+	if _, err := tx.Exec(schema); err != nil {
+		return fmt.Errorf("create tables: %w", err)  // returns -> deferred Rollback undoes everything
+	}
+
+	if err := tx.Commit(); err != nil {
+        return fmt.Errorf("commit schema: %w", err)
+    }
+    return nil
+}
+
+// ============================== //
+
+type ItemFields struct {
+    Name        string
+    Description string
+    Price       int
+    Images      []string
+}
+
+type execer interface {
+    Exec(query string, args ...any) (sql.Result, error)
+}
+
+var ErrNotFound = errors.New("not found")
+func execUpdate(e execer, query string, args ...any) error {
+    res, err := e.Exec(query, args...)
+    if err != nil {
+        return fmt.Errorf("exec update: %w", err)
+    }
+
+    n, err := res.RowsAffected()
+    if err != nil {
+        return fmt.Errorf("get rows affected: %w", err)
+    }
+
+    if n == 0 {
+        return ErrNotFound
+    }
+
+    return nil
+}
+
+func addItem(db *sql.DB, f ItemFields) (int64, error){
+	if f.Images == nil {
+		f.Images = []string{}
+	}
+	imagesJSON, err := json.Marshal(f.Images)
+	if err != nil {
+		return 0, fmt.Errorf("add item: marshal images to JSON: %w", err)
+	}
+
+	res, err := db.Exec(
+        `INSERT INTO items (name, description, price_original, images) VALUES (?, ?, ?, ?)`,
+        f.Name, f.Description, f.Price, string(imagesJSON),
+    )
+    if err != nil {
+        return 0, fmt.Errorf("add item: insert into database: %w", err)
+    }
+    return res.LastInsertId()
+}
+
+func setActive(db *sql.DB, id int64, active bool) error {
+    v := 0
+    if active {
+        v = 1
+    }
+	err := execUpdate(
+        db,
+        `UPDATE items SET is_active = ? WHERE id = ?`,
+        v, id,
+    )
+    if err != nil {
+        return fmt.Errorf("set active for item %d: %w", id, err)
+    }
+	
+    return nil
+}
+
+// delta can be positive(increment) or negative(decrement).
+func adjustStock(db *sql.DB, id int64, delta int) error {
+	err := execUpdate(
+        db,
+        `UPDATE items SET stock_count = stock_count + ? WHERE id = ?`,
+        delta, id,
+    )
+    if err != nil {
+        return fmt.Errorf("adjust stock for item %d: %w", id, err)
+    }
+
+    return nil
+}
+
+// discounted == nil clears the discount
+func setDiscount(db *sql.DB, id int64, discounted *int) error {
+	return nil
+}
+
+// ============================== //
+
+func main() {
+	db, err := initDB("./lazart.db")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	if err := createTables(db); err != nil {
+		log.Fatal(err)
+	}
+	log.Println("tables created!")
+
+	// === TESTING === //
+	getuk := ItemFields {
+		Name: "Getuk Ubi",
+		Description: `Gethuk (atau "getuk ubi" di Malaysia) ialah sejenis kuih tradisional yang diperbuat daripada isi ubi kayu yang direbus sehingga lembut yang kemudiannya dilenyekkan bersama isi kelapa, gula, dan sedikit garam tanpa mengandungi bahan tambahan lain. Kemudian ianya disaluti adunan tepung sebelum digoreng`,
+		Price: 10,
+		Images:  nil,
+	}
+	getukId, err := addItem(db, getuk)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf(`successfully created a new item for "%s"! Its new ID is %d`,getuk.Name, getukId)
+}
