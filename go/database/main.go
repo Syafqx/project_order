@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -157,18 +158,19 @@ type scanner interface {
     Scan(dest ...any) error
 }
 
+var ErrNotFound = errors.New("not found")
+var ErrInvalid = errors.New("invalid input")
 // DON'T FORGET TO RUN f.validate() BEFORE CALLING BOTH addItem AND updateItem!!!
 func (f ItemFields) validate() error {
     if strings.TrimSpace(f.Name) == "" {
-        return errors.New("name is required")
+        return fmt.Errorf("%w: name is required", ErrInvalid)
     }
     if f.Price <= 0 {
-        return errors.New("price must be above zero")
+        return fmt.Errorf("%w: price must be above zero", ErrInvalid)
     }
     return nil
 }
 
-var ErrNotFound = errors.New("not found")
 func execUpdate(e execer, query string, args ...any) error {
     res, err := e.Exec(query, args...)
     if err != nil {
@@ -359,6 +361,46 @@ func setDiscount(e execer, id int64, discounted *int) error {
 
 // ============================== //
 
+type errBody struct {
+    Error string `json:"error"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+    w.Header().Set("Content-Type", "application/json") // headers first...
+    w.WriteHeader(status)                              // ...then the status
+    if err := json.NewEncoder(w).Encode(v); err != nil {
+        // The status is already sent, so all we can do is log.
+        log.Printf("write json: %v", err)
+    }
+}
+
+func writeErr(w http.ResponseWriter, err error) {
+    switch {
+    case errors.Is(err, ErrNotFound):
+        writeJSON(w, http.StatusNotFound, errBody{"not found"})
+    case errors.Is(err, ErrInvalid):
+        writeJSON(w, http.StatusBadRequest, errBody{err.Error()})
+    default:
+        // Log the real error, but don't leak internals to the client.
+        log.Printf("internal error: %v", err)
+        writeJSON(w, http.StatusInternalServerError, errBody{"internal error"})
+    }
+}
+
+type server struct{ db *sql.DB }
+
+func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
+    items, err := listItems(s.db, false) // owner sees hidden items too
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    writeJSON(w, http.StatusOK, items)
+}
+func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
+	
+}
+
 func main() {
 	db, err := initDB("./lazart.db")
 	if err != nil {
@@ -383,16 +425,12 @@ func main() {
 	// 	log.Fatal(err)
 	// }
 	// log.Printf(`successfully created a new item for "%s"! Its new ID is %d`,getuk.Name, getukId)
+
+	s := server{db}
 	
-	disc := 8
-	if err := setDiscount(db, 1, &disc); err != nil {
-		log.Fatal(err)
-	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/items", s.handleListItems)
+	// mux.HandleFunc("POST /api/items/{id}/stock", s.handleAdjustStock) // id := r.PathValue("id")
 
-
-	items, err := listItems(db, false)
-	if err != nil {
-		log.Fatal(err)
-	}
-	print(len(items))
+	http.ListenAndServe("127.0.0.1:8080", mux)
 }
