@@ -133,8 +133,28 @@ type ItemFields struct {
     Images      []string
 }
 
+// Item is a full row from the items table.
+type Item struct {
+    ID int64
+    ItemFields        // Name, Description, Price, Images
+    Discounted *int   // nil = no discount
+    Stock      int
+    Active     bool
+}
+
 type execer interface {
     Exec(query string, args ...any) (sql.Result, error)
+}
+
+// queryer is satisfied by both *sql.DB and *sql.Tx.
+type queryer interface {
+    Query(query string, args ...any) (*sql.Rows, error)
+    QueryRow(query string, args ...any) *sql.Row
+}
+
+// scanner is satisfied by both *sql.Row and *sql.Rows.
+type scanner interface {
+    Scan(dest ...any) error
 }
 
 // DON'T FORGET TO RUN f.validate() BEFORE CALLING BOTH addItem AND updateItem!!!
@@ -176,6 +196,70 @@ func imagesToJSON(images []string) (string, error) {
         return "", fmt.Errorf("marshal images to JSON: %w", err)
     }
     return string(b), nil
+}
+
+
+// COALESCE turns NULL into '' / '[]' so you can scan into plain Go types.
+const itemCols = `id, name, COALESCE(description, ''), price_original,
+                  price_discounted, stock_count, is_active, COALESCE(images, '[]')`
+func scanItem(s scanner) (Item, error) {
+    var item Item
+    var imagesJSON string
+
+    err := s.Scan(
+        &item.ID, &item.Name, &item.Description, &item.Price,
+        &item.Discounted, &item.Stock, &item.Active, &imagesJSON,
+    )
+    if err != nil {
+        return Item{}, err
+    }
+
+    if err := json.Unmarshal([]byte(imagesJSON), &item.Images); err != nil {
+        return Item{}, fmt.Errorf("decode images: %w", err)
+    }
+    return item, nil
+}
+
+func getItem(q queryer, id int64) (Item, error) {
+    item, err := scanItem(q.QueryRow(
+        `SELECT `+itemCols+` FROM items WHERE id = ?`, id,
+    ))
+    if errors.Is(err, sql.ErrNoRows) {
+        return Item{}, fmt.Errorf("get item %d: %w", id, ErrNotFound)
+    }
+    if err != nil {
+        return Item{}, fmt.Errorf("get item %d: %w", id, err)
+    }
+    return item, nil
+}
+
+// listItems returns all items; with onlyActive it skips hidden ones
+// (that's the customer-facing view).
+func listItems(q queryer, onlyActive bool) ([]Item, error) {
+    query := `SELECT ` + itemCols + ` FROM items`
+    if onlyActive {
+        query += ` WHERE is_active = 1`
+    }
+    query += ` ORDER BY id`
+
+    rows, err := q.Query(query)
+    if err != nil {
+        return nil, fmt.Errorf("list items: %w", err)
+    }
+    defer rows.Close()
+
+    items := []Item{} // not nil, so JSON encodes [] instead of null
+    for rows.Next() {
+        item, err := scanItem(rows)
+        if err != nil {
+            return nil, fmt.Errorf("list items: %w", err)
+        }
+        items = append(items, item)
+    }
+    if err := rows.Err(); err != nil {
+        return nil, fmt.Errorf("list items: %w", err)
+    }
+    return items, nil
 }
 
 func addItem(e execer, f ItemFields) (int64, error){
@@ -287,16 +371,28 @@ func main() {
 	}
 	log.Println("tables created!")
 
-	// === TESTING === //
-	getuk := ItemFields {
-		Name: "Getuk Ubi",
-		Description: `Gethuk (atau "getuk ubi" di Malaysia) ialah sejenis kuih tradisional yang diperbuat daripada isi ubi kayu yang direbus sehingga lembut yang kemudiannya dilenyekkan bersama isi kelapa, gula, dan sedikit garam tanpa mengandungi bahan tambahan lain. Kemudian ianya disaluti adunan tepung sebelum digoreng`,
-		Price: 10,
-		Images:  nil,
+	// // === TESTING === //
+	// getuk := ItemFields {
+	// 	Name: "Getuk Ubi",
+	// 	Description: `Gethuk (atau "getuk ubi" di Malaysia) ialah sejenis kuih tradisional yang diperbuat daripada isi ubi kayu yang direbus sehingga lembut yang kemudiannya dilenyekkan bersama isi kelapa, gula, dan sedikit garam tanpa mengandungi bahan tambahan lain. Kemudian ianya disaluti adunan tepung sebelum digoreng`,
+	// 	Price: 10,
+	// 	Images:  nil,
+	// }
+	// getukId, err := addItem(db, getuk)
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
+	// log.Printf(`successfully created a new item for "%s"! Its new ID is %d`,getuk.Name, getukId)
+	
+	disc := 8
+	if err := setDiscount(db, 1, &disc); err != nil {
+		log.Fatal(err)
 	}
-	getukId, err := addItem(db, getuk)
+
+
+	items, err := listItems(db, false)
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf(`successfully created a new item for "%s"! Its new ID is %d`,getuk.Name, getukId)
+	print(len(items))
 }
