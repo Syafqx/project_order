@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -136,6 +137,17 @@ type execer interface {
     Exec(query string, args ...any) (sql.Result, error)
 }
 
+// DON'T FORGET TO RUN f.validate() BEFORE CALLING BOTH addItem AND updateItem!!!
+func (f ItemFields) validate() error {
+    if strings.TrimSpace(f.Name) == "" {
+        return errors.New("name is required")
+    }
+    if f.Price <= 0 {
+        return errors.New("price must be above zero")
+    }
+    return nil
+}
+
 var ErrNotFound = errors.New("not found")
 func execUpdate(e execer, query string, args ...any) error {
     res, err := e.Exec(query, args...)
@@ -155,18 +167,26 @@ func execUpdate(e execer, query string, args ...any) error {
     return nil
 }
 
-func addItem(db *sql.DB, f ItemFields) (int64, error){
-	if f.Images == nil {
-		f.Images = []string{}
-	}
-	imagesJSON, err := json.Marshal(f.Images)
-	if err != nil {
-		return 0, fmt.Errorf("add item: marshal images to JSON: %w", err)
-	}
+func imagesToJSON(images []string) (string, error) {
+    if images == nil {
+        images = []string{}
+    }
+    b, err := json.Marshal(images)
+    if err != nil {
+        return "", fmt.Errorf("marshal images to JSON: %w", err)
+    }
+    return string(b), nil
+}
 
-	res, err := db.Exec(
+func addItem(e execer, f ItemFields) (int64, error){
+	imagesJSON, err := imagesToJSON(f.Images)
+    if err != nil {
+        return 0, fmt.Errorf("add item: %w", err)
+    }
+
+	res, err := e.Exec(
         `INSERT INTO items (name, description, price_original, images) VALUES (?, ?, ?, ?)`,
-        f.Name, f.Description, f.Price, string(imagesJSON),
+        f.Name, f.Description, f.Price, imagesJSON,
     )
     if err != nil {
         return 0, fmt.Errorf("add item: insert into database: %w", err)
@@ -174,13 +194,37 @@ func addItem(db *sql.DB, f ItemFields) (int64, error){
     return res.LastInsertId()
 }
 
-func setActive(db *sql.DB, id int64, active bool) error {
+func updateItem(e execer, id int64, f ItemFields) error {
+    imagesJSON, err := imagesToJSON(f.Images)
+    if err != nil {
+        return fmt.Errorf("update item %d: %w", id, err)
+    }
+
+    err = execUpdate(e,
+        `UPDATE items
+         SET name = ?, description = ?, price_original = ?, images = ?,
+             price_discounted = CASE
+                 WHEN price_discounted > ? THEN NULL
+                 ELSE price_discounted
+             END
+         WHERE id = ?`,
+        f.Name, f.Description, f.Price, imagesJSON,
+        f.Price, // second use of the price, for the CASE
+        id,
+    )
+    if err != nil {
+        return fmt.Errorf("update item %d: %w", id, err)
+    }
+    return nil
+}
+
+func setActive(e execer, id int64, active bool) error {
     v := 0
     if active {
         v = 1
     }
 	err := execUpdate(
-        db,
+        e,
         `UPDATE items SET is_active = ? WHERE id = ?`,
         v, id,
     )
@@ -191,10 +235,10 @@ func setActive(db *sql.DB, id int64, active bool) error {
     return nil
 }
 
-// delta can be positive(increment) or negative(decrement).
-func adjustStock(db *sql.DB, id int64, delta int) error {
+// adjustStock: delta can be positive(increment) or negative(decrement).
+func adjustStock(e execer, id int64, delta int) error {
 	err := execUpdate(
-        db,
+        e,
         `UPDATE items SET stock_count = stock_count + ? WHERE id = ?`,
         delta, id,
     )
@@ -205,9 +249,28 @@ func adjustStock(db *sql.DB, id int64, delta int) error {
     return nil
 }
 
-// discounted == nil clears the discount
-func setDiscount(db *sql.DB, id int64, discounted *int) error {
-	return nil
+// setStock overwrites the stock count, e.g. after counting the shelf.
+func setStock(e execer, id int64, n int) error {
+    err := execUpdate(e,
+        `UPDATE items SET stock_count = ? WHERE id = ?`,
+        n, id,
+    )
+    if err != nil {
+        return fmt.Errorf("set stock for item %d: %w", id, err)
+    }
+    return nil
+}
+
+// setDiscount sets the discounted price (in sen), or clears it when discounted == nil.
+func setDiscount(e execer, id int64, discounted *int) error {
+    err := execUpdate(e,
+        `UPDATE items SET price_discounted = ? WHERE id = ?`,
+        discounted, id,
+    )
+    if err != nil {
+        return fmt.Errorf("set discount for item %d: %w", id, err)
+    }
+    return nil
 }
 
 // ============================== //
