@@ -28,6 +28,37 @@ type setStockReq struct {
     Stock *int `json:"stock"` // nil = field was missing
 }
 
+func (s *server) handleAddItem(w http.ResponseWriter, r *http.Request) {
+    var f ItemFields
+    if err := decodeJSON(w, r, &f); err != nil {
+        writeErr(w, err)
+        return
+    }
+    id, err := addItem(s.db, f) // validates inside
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    s.writeItem(w, http.StatusCreated, id)
+}
+func (s *server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    var f ItemFields
+    if err := decodeJSON(w, r, &f); err != nil {
+        writeErr(w, err)
+        return
+    }
+    if err := updateItem(s.db, id, f); err != nil { // validates inside
+        writeErr(w, err)
+        return
+    }
+    s.writeItem(w, http.StatusOK, id)
+}
+
 func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
     onlyActive := r.URL.Query().Get("active") == "true"
 	items, err := listItems(s.db, onlyActive) // owner sees hidden items too
@@ -45,6 +76,8 @@ func (s *server) handleGetItem(w http.ResponseWriter, r *http.Request) {
     }
     s.writeItem(w, http.StatusOK, id)
 }
+
+
 
 func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
     // 1. Parse the id from the URL.
