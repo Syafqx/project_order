@@ -77,18 +77,18 @@ const schema = `
 `
 
 type execer interface {
-    Exec(query string, args ...any) (sql.Result, error)
+	Exec(query string, args ...any) (sql.Result, error)
 }
 
 // queryer is satisfied by both *sql.DB and *sql.Tx.
 type queryer interface {
-    Query(query string, args ...any) (*sql.Rows, error)
-    QueryRow(query string, args ...any) *sql.Row
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
 }
 
 // scanner is satisfied by both *sql.Row and *sql.Rows.
 type scanner interface {
-    Scan(dest ...any) error
+	Scan(dest ...any) error
 }
 
 func initDB(dbPath string) (*sql.DB, error) {
@@ -137,24 +137,24 @@ func createTables(db *sql.DB) error {
 }
 
 func execUpdate(e execer, query string, args ...any) error {
-    res, err := e.Exec(query, args...)
-    if err != nil {
-        return fmt.Errorf("exec update: %w", err)
-    }
+	res, err := e.Exec(query, args...)
+	if err != nil {
+		return fmt.Errorf("exec update: %w", err)
+	}
 
-    n, err := res.RowsAffected()
-    if err != nil {
-        return fmt.Errorf("get rows affected: %w", err)
-    }
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
 
-    if n == 0 {
-        return ErrNotFound
-    }
+	if n == 0 {
+		return ErrNotFound
+	}
 
-    return nil
+	return nil
 }
 
 func isCheckViolation(err error) bool {
-    var se *sqlite.Error
-    return errors.As(err, &se) && se.Code() == sqlite3.SQLITE_CONSTRAINT_CHECK
+	var se *sqlite.Error
+	return errors.As(err, &se) && se.Code() == sqlite3.SQLITE_CONSTRAINT_CHECK
 }
