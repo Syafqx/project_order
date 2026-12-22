@@ -37,6 +37,14 @@ func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, items)
 }
+func (s *server) handleGetItem(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    s.writeItem(w, http.StatusOK, id)
+}
 
 func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
     // 1. Parse the id from the URL.
