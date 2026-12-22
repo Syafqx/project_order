@@ -9,8 +9,23 @@ import (
 
 type server struct{ db *sql.DB }
 
+// writeItem re-reads the item and sends it as the response.
+func (s *server) writeItem(w http.ResponseWriter, id int64) {
+    item, err := getItem(s.db, id)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    writeJSON(w, http.StatusOK, item)
+}
+
+// ============================== //
+
 type adjustStockReq struct {
     Delta int `json:"delta"`
+}
+type setStockReq struct {
+    Stock *int `json:"stock"` // nil = field was missing
 }
 
 func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
@@ -65,4 +80,28 @@ func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
         return
     }
     writeJSON(w, http.StatusOK, item)
+}
+
+func (s *server) handleSetStock(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+
+    var req setStockReq
+    if err := decodeJSON(w, r, &req); err != nil {
+        writeErr(w, err)
+        return
+    }
+    if req.Stock == nil || *req.Stock < 0 {
+        writeErr(w, fmt.Errorf("%w: stock must be a number, 0 or more", ErrInvalid))
+        return
+    }
+
+    if err := setStock(s.db, id, *req.Stock); err != nil {
+        writeErr(w, err) // ErrNotFound -> 404, anything else -> 500
+        return
+    }
+    s.writeItem(w, id)
 }
