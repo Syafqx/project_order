@@ -65,4 +65,5 @@ func main() {
 	public.HandleFunc("GET /api/items/{id}", s.handleCustomerGetItem)
 
 	http.ListenAndServe("127.0.0.1:8080", owner)
+	http.ListenAndServe("127.0.0.1:27486", public) // simulated only
 }
