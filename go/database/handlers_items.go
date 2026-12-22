@@ -27,6 +27,11 @@ type setStockReq struct {
     Stock *int `json:"stock"` // nil = field was missing
 }
 
+type setActiveReq struct {
+    Active *bool `json:"active"` // pointer so a missing field isn't silently "false"
+}
+
+
 func (s *server) handleAddItem(w http.ResponseWriter, r *http.Request) {
     var f ItemFields
     if err := decodeJSON(w, r, &f); err != nil {
@@ -75,7 +80,6 @@ func (s *server) handleGetItem(w http.ResponseWriter, r *http.Request) {
     }
     s.writeItem(w, http.StatusOK, id)
 }
-
 
 
 func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
@@ -133,6 +137,29 @@ func (s *server) handleSetStock(w http.ResponseWriter, r *http.Request) {
 
     if err := setStock(s.db, id, *req.Stock); err != nil {
         writeErr(w, err) // ErrNotFound -> 404, anything else -> 500
+        return
+    }
+    s.writeItem(w, http.StatusOK, id)
+}
+
+
+func (s *server) handleSetActive(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    var req setActiveReq
+    if err := decodeJSON(w, r, &req); err != nil {
+        writeErr(w, err)
+        return
+    }
+    if req.Active == nil {
+        writeErr(w, fmt.Errorf("%w: active is required (true or false)", ErrInvalid))
+        return
+    }
+    if err := setActive(s.db, id, *req.Active); err != nil {
+        writeErr(w, err)
         return
     }
     s.writeItem(w, http.StatusOK, id)
