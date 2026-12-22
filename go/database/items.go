@@ -81,6 +81,17 @@ func getItem(q queryer, id int64) (Item, error) {
     }
     return item, nil
 }
+// getActiveItem is getItem, but hidden items count as not found. Easier for customer side.
+func getActiveItem(q queryer, id int64) (Item, error) {
+    it, err := getItem(q, id)
+    if err != nil {
+        return Item{}, err
+    }
+    if !it.Active {
+        return Item{}, fmt.Errorf("get item %d: %w", id, ErrNotFound)
+    }
+    return it, nil
+}
 
 // listItems returns all items; with onlyActive it skips hidden ones
 // (that's the customer-facing view).
