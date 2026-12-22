@@ -250,5 +250,9 @@ func (s *server) handleCustomerGetItem(w http.ResponseWriter, r *http.Request) {
         return
     }
     item, err := getActiveItem(s.db, id)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
     writeJSON(w, http.StatusOK, toCustomer(item))
 }
