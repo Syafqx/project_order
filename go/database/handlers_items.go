@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 )
@@ -29,6 +30,10 @@ type setStockReq struct {
 
 type setActiveReq struct {
     Active *bool `json:"active"` // pointer so a missing field isn't silently "false"
+}
+
+type setDiscountReq struct {
+    Discounted json.RawMessage `json:"discounted"`
 }
 
 
@@ -159,6 +164,47 @@ func (s *server) handleSetActive(w http.ResponseWriter, r *http.Request) {
         return
     }
     if err := setActive(s.db, id, *req.Active); err != nil {
+        writeErr(w, err)
+        return
+    }
+    s.writeItem(w, http.StatusOK, id)
+}
+
+
+func (s *server) handleSetDiscount(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    var req setDiscountReq
+    if err := decodeJSON(w, r, &req); err != nil {
+        writeErr(w, err)
+        return
+    }
+
+    var discounted *int // stays nil = clear the discount
+    switch {
+    case len(req.Discounted) == 0:
+        writeErr(w, fmt.Errorf("%w: discounted is required (use null to clear)", ErrInvalid))
+        return
+    case string(req.Discounted) == "null":
+        // nil -> clears
+        discounted = nil
+    default:
+        var n int
+        if err := json.Unmarshal(req.Discounted, &n); err != nil || n < 0 {
+            writeErr(w, fmt.Errorf("%w: discounted must be a number, 0 or more", ErrInvalid))
+            return
+        }
+        discounted = &n
+    }
+
+    if err := setDiscount(s.db, id, discounted); err != nil {
+        if isCheckViolation(err) { // discount above the original price
+            writeJSON(w, http.StatusConflict, errBody{"discounted price can't be above the original price"})
+            return
+        }
         writeErr(w, err)
         return
     }
