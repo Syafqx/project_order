@@ -9,19 +9,19 @@ import (
 )
 
 type ItemFields struct {
-	Name        string
-	Description string
-	Price       int
-	Images      []string
+    Name        string   `json:"name"`
+    Description string   `json:"description"`
+    Price       int      `json:"price"`
+    Images      []string `json:"images"`
 }
 
 // Item is a full row from the items table.
 type Item struct {
-	ID         int64
-	ItemFields      // Name, Description, Price, Images
-	Discounted *int // nil = no discount
-	Stock      int
-	Active     bool
+    ID         int64  `json:"id"`
+    ItemFields
+    Discounted *int   `json:"discounted"` // null = no discount
+    Stock      int    `json:"stock"`
+    Active     bool   `json:"active"`
 }
 
 // DON'T FORGET TO RUN f.validate() BEFORE CALLING BOTH addItem AND updateItem!!!
