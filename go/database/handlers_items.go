@@ -70,7 +70,7 @@ func (s *server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
-	onlyActive := r.URL.Query().Get("isActive") == "true"
+	onlyActive := r.URL.Query().Get("active") == "true"
 	items, err := listItems(s.db, onlyActive) // owner sees hidden items too
 	if err != nil {
 		writeErr(w, err)
