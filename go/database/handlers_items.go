@@ -29,7 +29,8 @@ type setStockReq struct {
 }
 
 func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
-	items, err := listItems(s.db, false) // owner sees hidden items too
+    onlyActive := r.URL.Query().Get("active") == "true"
+	items, err := listItems(s.db, onlyActive) // owner sees hidden items too
 	if err != nil {
 		writeErr(w, err)
 		return
