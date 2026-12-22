@@ -10,13 +10,13 @@ import (
 type server struct{ db *sql.DB }
 
 // writeItem re-reads the item and sends it as the response.
-func (s *server) writeItem(w http.ResponseWriter, id int64) {
+func (s *server) writeItem(w http.ResponseWriter, status int, id int64) {
     item, err := getItem(s.db, id)
     if err != nil {
         writeErr(w, err)
         return
     }
-    writeJSON(w, http.StatusOK, item)
+    writeJSON(w, status, item)
 }
 
 // ============================== //
@@ -104,5 +104,5 @@ func (s *server) handleSetStock(w http.ResponseWriter, r *http.Request) {
         writeErr(w, err) // ErrNotFound -> 404, anything else -> 500
         return
     }
-    s.writeItem(w, id)
+    s.writeItem(w, http.StatusOK, id)
 }
