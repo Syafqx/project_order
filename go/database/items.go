@@ -112,6 +112,10 @@ func listItems(q queryer, onlyActive bool) ([]Item, error) {
 }
 
 func addItem(e execer, f ItemFields) (int64, error){
+    if err := f.validate(); err != nil {
+        return 0, err // in updateItem: return err
+    }
+    
 	imagesJSON, err := imagesToJSON(f.Images)
     if err != nil {
         return 0, fmt.Errorf("add item: %w", err)
@@ -128,6 +132,10 @@ func addItem(e execer, f ItemFields) (int64, error){
 }
 
 func updateItem(e execer, id int64, f ItemFields) error {
+    if err := f.validate(); err != nil {
+        return err // in updateItem: return err
+    }
+
     imagesJSON, err := imagesToJSON(f.Images)
     if err != nil {
         return fmt.Errorf("update item %d: %w", id, err)
