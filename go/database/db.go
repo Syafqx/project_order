@@ -2,8 +2,12 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
+
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
 )
 
 const schema = `
@@ -148,4 +152,9 @@ func execUpdate(e execer, query string, args ...any) error {
     }
 
     return nil
+}
+
+func isCheckViolation(err error) bool {
+    var se *sqlite.Error
+    return errors.As(err, &se) && se.Code() == sqlite3.SQLITE_CONSTRAINT_CHECK
 }
