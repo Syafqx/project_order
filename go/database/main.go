@@ -3,8 +3,6 @@ package main
 import (
 	"log"
 	"net/http"
-
-	_ "modernc.org/sqlite"
 )
 
 func main() {
