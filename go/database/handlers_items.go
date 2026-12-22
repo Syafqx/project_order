@@ -9,6 +9,8 @@ import (
 
 type server struct{ db *sql.DB }
 
+// ===== OWNER SIDE =====//
+
 // writeItem re-reads the item and sends it as the response.
 func (s *server) writeItem(w http.ResponseWriter, status int, id int64) {
     item, err := getItem(s.db, id)
@@ -209,4 +211,44 @@ func (s *server) handleSetDiscount(w http.ResponseWriter, r *http.Request) {
         return
     }
     s.writeItem(w, http.StatusOK, id)
+}
+
+// ===== CUSTOMER SIDE ===== //
+
+type customerItem struct {
+    ID          int64    `json:"id"`
+    Name        string   `json:"name"`
+    Description string   `json:"description"`
+    Price       int      `json:"price"`
+    Discounted  *int     `json:"discounted"`
+    InStock     bool     `json:"inStock"`
+    Images      []string `json:"images"`
+}
+
+func toCustomer(item Item) customerItem {
+    return customerItem{item.ID, item.Name, item.Description, item.Price,
+        item.Discounted, item.Stock > 0, item.Images}
+}
+
+func (s *server) handleCustomerListItems(w http.ResponseWriter, r *http.Request) {
+    items, err := listItems(s.db, true) // active only
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    out := make([]customerItem, 0, len(items))
+    for _, item := range items {
+        out = append(out, toCustomer(item))
+    }
+    writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) handleCustomerGetItem(w http.ResponseWriter, r *http.Request) {
+    id, err := pathID(r)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    item, err := getActiveItem(s.db, id)
+    writeJSON(w, http.StatusOK, toCustomer(item))
 }
