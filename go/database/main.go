@@ -48,9 +48,10 @@ func main() {
 
 	s := server{db}
 	
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/items", s.handleListItems)
-	mux.HandleFunc("POST /api/items/{id}/stock/adjustment", s.handleAdjustStock) // id := r.PathValue("id")
+	owner := http.NewServeMux()
+	owner.HandleFunc("GET  /api/items", s.handleListItems)
+	owner.HandleFunc("POST /api/items/{id}/stock/adjustment", s.handleAdjustStock) // id := r.PathValue("id")
+	owner.HandleFunc("PUT  /api/items/{id}/stock", s.handleSetStock)
 
-	http.ListenAndServe("127.0.0.1:8080", mux)
+	http.ListenAndServe("127.0.0.1:8080", owner)
 }
