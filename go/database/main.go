@@ -50,7 +50,7 @@ func main() {
 	
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/items", s.handleListItems)
-	mux.HandleFunc("POST /api/items/{id}/stock", s.handleAdjustStock) // id := r.PathValue("id")
+	mux.HandleFunc("POST /api/items/{id}/stock/adjustment", s.handleAdjustStock) // id := r.PathValue("id")
 
 	http.ListenAndServe("127.0.0.1:8080", mux)
 }

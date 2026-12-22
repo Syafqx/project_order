@@ -2,10 +2,16 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
 type server struct{ db *sql.DB }
+
+type adjustStockReq struct {
+    Delta int `json:"delta"`
+}
 
 func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
 	items, err := listItems(s.db, false) // owner sees hidden items too
@@ -15,7 +21,48 @@ func (s *server) handleListItems(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, items)
 }
+
 func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
-	the_key := r.PathValue("id")
-	w.Write([]byte(the_key))
+    // 1. Parse the id from the URL.
+    id, err := pathID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+
+    // 2. Parse the JSON body, with a size cap and no unknown fields.
+    r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MiB
+    dec := json.NewDecoder(r.Body)
+    dec.DisallowUnknownFields()
+
+    var req adjustStockReq
+    if err := dec.Decode(&req); err != nil {
+        writeErr(w, fmt.Errorf("%w: body must be JSON like {\"delta\": 5}", ErrInvalid))
+        return
+    }
+
+    // 3. A missing "delta" decodes as 0, so this also catches `{}`.
+    if req.Delta == 0 {
+        writeErr(w, fmt.Errorf("%w: delta must not be zero", ErrInvalid))
+        return
+    }
+
+    // 4. Do the update. Two failures here need different answers.
+    if err := adjustStock(s.db, id, req.Delta); err != nil {
+        if isCheckViolation(err) {
+            // Removing more than we have: the CHECK (stock_count >= 0) fired.
+            writeJSON(w, http.StatusConflict, errBody{"not enough stock to remove that many"})
+            return
+        }
+        writeErr(w, err) // ErrNotFound -> 404, anything else -> 500
+        return
+    }
+
+    // 5. Return the updated item so the dashboard can refresh.
+    item, err := getItem(s.db, id)
+    if err != nil {
+        writeErr(w, err)
+        return
+    }
+    writeJSON(w, http.StatusOK, item)
 }
