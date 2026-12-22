@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"net/http"
 )
@@ -87,14 +86,10 @@ func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-    // 2. Parse the JSON body, with a size cap and no unknown fields.
-    r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MiB
-    dec := json.NewDecoder(r.Body)
-    dec.DisallowUnknownFields()
-
+    // 2. Parse the JSON body.
     var req adjustStockReq
-    if err := dec.Decode(&req); err != nil {
-        writeErr(w, fmt.Errorf("%w: body must be JSON like {\"delta\": 5}", ErrInvalid))
+    if err := decodeJSON(w, r, &req); err != nil {
+        writeErr(w, err)
         return
     }
 
@@ -116,12 +111,7 @@ func (s *server) handleAdjustStock(w http.ResponseWriter, r *http.Request) {
     }
 
     // 5. Return the updated item so the dashboard can refresh.
-    item, err := getItem(s.db, id)
-    if err != nil {
-        writeErr(w, err)
-        return
-    }
-    writeJSON(w, http.StatusOK, item)
+    s.writeItem(w, http.StatusOK, id)
 }
 
 func (s *server) handleSetStock(w http.ResponseWriter, r *http.Request) {
