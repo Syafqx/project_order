@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lazart board</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* ---- Chalkboard tokens: always dark, it is a board ---- */
+:root{--slate:#1c2625;--slate2:#243230;--chalk:#eef0e4;--dim:#9fb0a6;--yellow:#f2d56b;--pink:#f58f7f;--green:#9fd8a8;--line:rgba(238,240,228,.28);
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--num:"Barlow Condensed","Arial Narrow",sans-serif;--hand:"Patrick Hand","Segoe Print",system-ui,sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;color:var(--chalk);font:400 18px/1.4 var(--hand);
+background:radial-gradient(ellipse at 20% 0,rgba(255,255,255,.07),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(255,255,255,.04),transparent 50%),var(--slate)}
+h1,h2,h3{font-family:var(--num);font-weight:700;margin:0;line-height:1.1;letter-spacing:.02em;text-transform:uppercase}
+[x-cloak]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px dashed var(--yellow);outline-offset:3px}
+.dim{color:var(--dim)}
+main{max-width:1080px;margin:0 auto;padding:1rem 1rem 4rem}
+
+/* ---- Top strip ---- */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:.9rem;border-bottom:3px double var(--line)}
+.bar h1{font-size:2rem}
+.bar h1 small{font-family:var(--hand);font-weight:400;text-transform:none;font-size:1.05rem;color:var(--dim);margin-left:.5rem;letter-spacing:0}
+.chalkbtn{min-height:48px;padding:0 1.3rem;border:2px solid var(--yellow);border-radius:10px 14px 11px 15px;background:none;color:var(--yellow);font-family:var(--num);font-weight:700;font-size:1.15rem;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.chalkbtn:hover{background:rgba(242,213,107,.12)}
+.chalkbtn:active{transform:scale(.97)}
+.chalkbtn.solid{background:var(--yellow);color:var(--slate)}
+.chalkbtn:disabled{opacity:.5;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1rem 0}
+.stat{border:2px dashed var(--line);border-radius:12px;padding:.5rem .9rem}
+.stat b{display:block;font:700 2.8rem/1 var(--num)}
+.stat span{color:var(--dim)}
+.stat.warn b{color:var(--pink)}
+
+/* ---- Board rows ---- */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:center;padding:.9rem .3rem;border-bottom:2px dashed var(--line);animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+.row.hid .nm,.row.hid .price{opacity:.45}
+.nm{font:700 1.7rem/1.1 var(--num);text-transform:uppercase;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
+.tagh{font:400 .95rem var(--hand);color:var(--slate);background:var(--chalk);border-radius:6px;padding:0 .5rem;margin-left:.5rem;text-transform:none;vertical-align:middle}
+.price{color:var(--dim)}
+.price s{margin-right:.4rem;opacity:.7}
+.price b{color:var(--chalk);font-weight:400}
+.stockc{display:flex;align-items:center;gap:.5rem;grid-column:1 / -1}
+.num{font:700 3.6rem/1 var(--num);min-width:2.2ch;text-align:center}
+.num.low{color:var(--yellow)}.num.out{color:var(--pink);font-size:1.7rem;letter-spacing:.04em;text-transform:uppercase}
+.num.flash{animation:flash .9s ease}
+@keyframes flash{0%,60%{color:var(--green);transform:scale(1.15)}}
+.rb{width:56px;height:56px;border-radius:50%;border:2px solid var(--chalk);background:none;font:700 2rem/1 var(--num);cursor:pointer}
+.rb:hover{background:rgba(238,240,228,.12)}.rb:active{transform:scale(.92)}
+.ctl{display:flex;gap:.6rem;align-items:center;justify-content:flex-end;grid-column:1 / -1}
+.sw{display:flex;align-items:center;gap:.5rem;background:none;border:0;cursor:pointer;color:var(--dim)}
+.sw i{width:50px;height:28px;border:2px solid var(--chalk);border-radius:99px;position:relative;transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--chalk);transition:transform .2s}
+.sw[aria-pressed="true"] i{background:rgba(159,216,168,.3)}
+.sw[aria-pressed="true"] i::after{transform:translateX(22px);background:var(--green)}
+.edit{border:0;background:none;color:var(--chalk);text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px;padding:0 .5rem}
+@media(min-width:760px){
+  .row{grid-template-columns:minmax(0,1fr) 270px 150px 70px}
+  .stockc{grid-column:auto;justify-content:center}.ctl{display:contents}
+  .sw{grid-column:3}.edit{grid-column:4}
+}
+
+/* ---- Panel: side on desktop, sheet on phones ---- */
+.back{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.55)}
+.panel{position:fixed;z-index:9;left:0;right:0;bottom:0;max-height:92%;overflow:auto;background:var(--slate2);border-top:3px double var(--line);padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+.panel>div{display:grid;gap:.8rem}
+@media(min-width:900px){.panel{left:auto;top:0;width:430px;max-height:none;border-top:0;border-left:3px double var(--line);padding-top:calc(1rem + env(safe-area-inset-top,0px))}}
+.tr{transition:transform .3s ease,opacity .3s ease}
+.pOff{transform:translateY(100%);opacity:.6}.pOn{transform:none;opacity:1}
+@media(min-width:900px){.pOff{transform:translateX(100%)}}
+.head{display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:none;color:var(--chalk);font-size:1.5rem;cursor:pointer}
+label{display:grid;gap:.2rem;color:var(--dim)}
+input,textarea{min-height:48px;padding:.5rem .8rem;border:2px solid var(--line);border-radius:8px;background:rgba(0,0,0,.25);color:var(--chalk)}
+textarea{min-height:76px;resize:vertical}
+.sec{border-top:2px dashed var(--line);padding-top:.8rem;display:grid;gap:.6rem}
+.inl{display:flex;gap:.5rem}.inl input{flex:1;min-width:0}
+.err{color:var(--pink);margin:0}
+.warn{border:2px solid var(--yellow);border-radius:10px;padding:.8rem;display:grid;gap:.6rem}
+.big{font:700 3rem/1 var(--num)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--chalk);color:var(--slate);padding:.5rem 1.2rem;border-radius:10px;max-width:90%;text-align:center}
+.box{border:2px dashed var(--line);border-radius:12px;padding:1rem;display:grid;gap:.8rem;margin-top:1rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script>
+/* Amounts on the wire are whole sen (650 = RM 6.50). The page converts for display only. */
+function board(){return{
+  items:[], loading:true, loadErr:'', toast:'', flash:{},
+  edit:null, isNew:false, err:'', busy:false, confirmDisc:false, discIn:'', stockIn:'',
+
+  async api(method,path,body){
+    const r=await fetch('/api/items'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    let d=null; try{d=await r.json()}catch(e){}
+    if(!r.ok) throw new Error((d&&d.error)||('Server said '+r.status));
+    return d;
+  },
+  async load(quiet){
+    try{this.items=await this.api('GET',''); this.loadErr=''}
+    catch(e){ if(!quiet) this.loadErr="Can't reach the API ("+e.message+"). Open this page from the owner server, not as a local file." }
+    this.loading=false;
+  },
+  init(){ this.load(); setInterval(()=>{ if(!this.edit) this.load(true) },15000); },
+
+  rm(n){return (n/100).toFixed(2)},
+  sen(s){const n=parseFloat(String(s).replace(',','.')); return isNaN(n)?NaN:Math.round(n*100)},
+  put(u){const k=this.items.findIndex(i=>i.id===u.id); k<0?this.items.push(u):this.items.splice(k,1,u)},
+  pulse(id){this.flash[id]=true; setTimeout(()=>this.flash[id]=false,900)},
+  say(m){this.toast=m; clearTimeout(this._t); this._t=setTimeout(()=>this.toast='',2600)},
+  get cur(){return this.edit?this.items.find(i=>i.id===this.edit.id):null},
+  get nHidden(){return this.items.filter(i=>!i.active).length},
+  get nOut(){return this.items.filter(i=>!i.stock).length},
+
+  async step(i,d){ try{this.put(await this.api('POST','/'+i.id+'/stock/adjustment',{delta:d})); this.pulse(i.id)}catch(e){this.say(e.message)} },
+  async toggle(i){ try{this.put(await this.api('PUT','/'+i.id+'/active',{active:!i.active}))}catch(e){this.say(e.message)} },
+
+  open(i){this.isNew=false; this.err=''; this.confirmDisc=false; this.stockIn='';
+    this.discIn=i.discounted!==null?this.rm(i.discounted):'';
+    this.edit={id:i.id,name:i.name,description:i.description,price:this.rm(i.price),images:i.images.join('\n')}},
+  neu(){this.isNew=true; this.err=''; this.confirmDisc=false; this.edit={id:0,name:'',description:'',price:'',images:''}},
+  close(){this.edit=null; this.err=''; this.confirmDisc=false},
+
+  async save(){
+    const d=this.edit, price=this.sen(d.price); this.err='';
+    if(isNaN(price)) return this.err='Enter a price like 6.50';
+    const c=this.cur;
+    if(!this.isNew && !this.confirmDisc && c.discounted!==null && price<c.discounted){ this.confirmDisc=true; return }
+    this.confirmDisc=false; this.busy=true;
+    const body={name:d.name.trim(),description:d.description.trim(),price,images:d.images.split('\n').map(s=>s.trim()).filter(Boolean)};
+    try{
+      const u=this.isNew ? await this.api('POST','',body) : await this.api('PUT','/'+d.id,body);
+      this.put(u);
+      if(this.isNew){this.open(u); this.say('Added. Now set its stock.')} else {this.discIn=u.discounted!==null?this.rm(u.discounted):''; this.say('Saved')}
+    }catch(e){this.err=e.message}
+    this.busy=false;
+  },
+  async setStock(){
+    const n=parseInt(this.stockIn,10); this.err='';
+    if(isNaN(n)||n<0) return this.err='Enter the stock as a whole number, 0 or more';
+    try{this.put(await this.api('PUT','/'+this.edit.id+'/stock',{stock:n})); this.stockIn=''; this.say('Stock set')}catch(e){this.err=e.message}
+  },
+  async setDisc(clear){
+    this.err=''; let v=null;
+    if(!clear){ v=this.sen(this.discIn); if(isNaN(v)||v<0) return this.err='Enter a discounted price like 5.00' }
+    try{this.put(await this.api('PUT','/'+this.edit.id+'/discount',{discounted:v})); if(clear)this.discIn=''; this.say(clear?'Discount removed':'Discount set')}catch(e){this.err=e.message}
+  }
+}}
+</script>
+</head>
+<body x-data="board()" @keydown.escape.window="close()">
+<main>
+  <div class="bar">
+    <h1>Lazart <small>today's board</small></h1>
+    <button class="chalkbtn" @click="neu()">+ New item</button>
+  </div>
+
+  <div class="stats" x-show="!loading && !loadErr" x-cloak>
+    <div class="stat"><b x-text="items.length"></b><span>on the board</span></div>
+    <div class="stat"><b x-text="nHidden"></b><span>hidden</span></div>
+    <div class="stat" :class="{warn:nOut}"><b x-text="nOut"></b><span>sold out</span></div>
+  </div>
+  <p class="dim" x-show="loading">Wiping the board...</p>
+  <div class="box" x-show="loadErr" x-cloak>
+    <p style="margin:0" x-text="loadErr"></p>
+    <button class="chalkbtn" @click="loading=true; load()">Try again</button>
+  </div>
+
+  <template x-for="i in items" :key="i.id">
+    <div class="row" :class="{hid:!i.active}">
+      <div>
+        <div class="nm"><span x-text="i.name"></span><span class="tagh" x-show="!i.active" x-cloak>hidden</span></div>
+        <div class="price"><s x-show="i.discounted!==null" x-text="'RM '+rm(i.price)" x-cloak></s><b x-text="'RM '+rm(i.discounted!==null?i.discounted:i.price)"></b></div>
+      </div>
+      <div class="stockc">
+        <button class="rb" @click="step(i,-1)" aria-label="Remove one">−</button>
+        <div class="num" :class="{out:!i.stock,low:i.stock>0&&i.stock<=3,flash:flash[i.id]}" x-text="i.stock?i.stock:'Sold out'"></div>
+        <button class="rb" @click="step(i,1)" aria-label="Add one">+</button>
+      </div>
+      <div class="ctl">
+        <button class="sw" :aria-pressed="i.active" @click="toggle(i)"><i></i><span x-text="i.active?'On sale':'Hidden'"></span></button>
+        <button class="edit" @click="open(i)">Edit</button>
+      </div>
+    </div>
+  </template>
+  <p class="dim" x-show="!loading && !loadErr && !items.length" x-cloak>The board is empty. Add the first item.</p>
+</main>
+
+<!-- EDIT / NEW PANEL -->
+<div class="back" x-show="edit" x-transition.opacity @click="close()" x-cloak></div>
+<aside class="panel" x-show="edit" x-cloak role="dialog" aria-label="Item editor"
+  x-transition:enter="tr" x-transition:enter-start="pOff" x-transition:enter-end="pOn"
+  x-transition:leave="tr" x-transition:leave-start="pOn" x-transition:leave-end="pOff">
+  <template x-if="edit"><div>
+    <div class="head"><h2 x-text="isNew?'New item':'Edit item'"></h2><button class="x" @click="close()" aria-label="Close">✕</button></div>
+    <p class="err" x-show="err" x-text="err" role="alert"></p>
+
+    <label>Name<input x-model="edit.name"></label>
+    <label>Description<textarea x-model="edit.description"></textarea></label>
+    <label>Price (RM)<input x-model="edit.price" inputmode="decimal" placeholder="6.50"></label>
+    <label>Image links, one per line<textarea x-model="edit.images"></textarea></label>
+
+    <div class="warn" x-show="confirmDisc" x-cloak>
+      <span>The new price is lower than the current discount (RM <b x-text="cur && cur.discounted!==null ? rm(cur.discounted) : ''"></b>). Saving will remove the discount.</span>
+      <button class="chalkbtn solid" @click="save()">Save and remove discount</button>
+      <button class="chalkbtn" @click="confirmDisc=false">Keep editing</button>
+    </div>
+    <button class="chalkbtn solid" x-show="!confirmDisc" @click="save()" :disabled="busy" x-text="isNew?'Add item':'Save changes'"></button>
+
+    <template x-if="!isNew && cur">
+      <div style="display:grid;gap:.8rem">
+        <div class="sec">
+          <h3>Stock</h3>
+          <div><span class="big" x-text="cur.stock"></span> <span class="dim">available to sell</span></div>
+          <div class="inl"><input x-model="stockIn" inputmode="numeric" placeholder="Set exact number" aria-label="Set exact stock"><button class="chalkbtn" @click="setStock()">Set</button></div>
+        </div>
+        <div class="sec">
+          <h3>Discount</h3>
+          <div class="inl"><input x-model="discIn" inputmode="decimal" placeholder="Discounted price, RM" aria-label="Discounted price"><button class="chalkbtn" @click="setDisc(false)">Set</button><button class="chalkbtn" @click="setDisc(true)" x-show="cur.discounted!==null">Clear</button></div>
+        </div>
+      </div>
+    </template>
+  </div></template>
+</aside>
+
+<div class="toast" x-show="toast" x-transition x-text="toast" x-cloak></div>
+</body>
+</html>

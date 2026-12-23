@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
@@ -56,6 +57,15 @@ func main() {
 	owner.HandleFunc("PUT  /api/items/{id}/stock", s.handleSetStock)
 	owner.HandleFunc("POST /api/items/{id}/stock/adjustment", s.handleAdjustStock)
 
+	dashboardHTML, err := os.ReadFile("dashboard-chalkboard.html")
+	if err != nil {
+		log.Fatalf("Failed to read file: %v", err)
+	}
+	owner.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(dashboardHTML)
+	})
+
 	// ---- public mux (customer site, read-only) ----
 	public := http.NewServeMux()
 	public.HandleFunc("GET /api/items", s.handleCustomerListItems)
@@ -64,5 +74,5 @@ func main() {
 	go func() {
 		log.Fatal(http.ListenAndServe("127.0.0.1:27486", public))
 	}()
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", owner))
+	log.Fatal(http.ListenAndServe("0.0.0.0:8080", owner))
 }

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitchen desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+/* ---- Design tokens: same as the storefront ---- */
+:root{--bg:#e3eee3;--card:#fffefb;--ink:#1f3a2e;--muted:#58705f;--accent:#c8362b;--on:#fff;--line:#c9dbc9;--check:rgba(200,54,43,.42);--r:22px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14231b;--card:#1d3226;--ink:#e8f1e6;--muted:#a3bba9;--accent:#ef6a5c;--line:#2d4a38;--check:rgba(239,106,92,.35)}}
+:root[data-theme="dark"]{--bg:#14231b;--card:#1d3226;--ink:#e8f1e6;--muted:#a3bba9;--accent:#ef6a5c;--line:#2d4a38;--check:rgba(239,106,92,.35)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0;line-height:1.2}
+[x-cloak]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+
+/* ---- Header: gingham tablecloth ---- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;
+background-color:var(--card);background-image:linear-gradient(90deg,var(--check) 50%,transparent 50%),linear-gradient(var(--check) 50%,transparent 50%);background-size:22px 22px}
+.top h1{background:var(--card);padding:.35rem .9rem;border-radius:999px;font-size:1.15rem}
+.newbtn{min-height:46px;padding:0 1.1rem;border:0;border-radius:999px;background:var(--accent);color:var(--on);font-weight:700;cursor:pointer}
+main{max-width:960px;margin:0 auto;padding:1rem 1rem 3rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem;margin-top:1rem}
+
+/* ---- Tile ---- */
+.tile{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+.tile.hid .pic,.tile.hid .body>.row,.tile.hid p{opacity:.5}
+.pic{position:relative;height:130px;display:grid;place-items:center;font-size:4rem;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stock{position:absolute;top:.7rem;right:.7rem;background:var(--card);color:var(--ink);font-size:.85rem;font-weight:700;padding:.15rem .7rem;border-radius:999px}
+.stock.out{background:var(--ink);color:var(--card)}
+.stock.flash{animation:flash .9s ease}
+@keyframes flash{0%,60%{background:var(--accent);color:var(--on);transform:scale(1.12)}}
+.tag{position:absolute;top:.7rem;left:.7rem;background:var(--ink);color:var(--card);font-size:.8rem;font-weight:700;padding:.15rem .7rem;border-radius:999px}
+.body{padding:1rem;display:grid;gap:.6rem;flex:1;align-content:start}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.row b{font-family:"Young Serif",Georgia,serif;font-weight:400}
+.tile p{margin:0;color:var(--muted);font-size:.95rem}
+s{color:var(--muted);margin-right:.35rem}
+.acts{display:flex;gap:.5rem;align-items:center;margin-top:.2rem}
+.step{display:flex;align-items:center;justify-content:space-between;min-height:42px;flex:1;border-radius:999px;border:2px solid var(--accent)}
+.step button{width:46px;height:38px;border:0;background:none;font-size:1.3rem;font-weight:700;color:var(--accent);cursor:pointer}
+.step span{font-weight:700}
+.mini{min-height:42px;padding:0 1rem;border-radius:999px;border:2px solid var(--line);background:none;font-weight:700;cursor:pointer}
+.btn{width:100%;min-height:46px;border:0;border-radius:999px;background:var(--accent);color:var(--on);font-weight:700;cursor:pointer}
+.btn:disabled{background:var(--line);color:var(--muted);cursor:wait}
+.btn.ghost{background:none;border:2px solid var(--accent);color:var(--accent)}
+.btn:active,.mini:active{transform:scale(.98)}
+
+/* ---- Sheet ---- */
+.back{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;margin:0 auto;max-width:520px;max-height:92%;overflow:auto;background:var(--card);border-radius:var(--r) var(--r) 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+.sheet>div{display:grid;gap:.8rem}
+.tr{transition:transform .3s ease,opacity .3s ease}.off{transform:translateY(100%);opacity:.6}.on{transform:none;opacity:1}
+.x{border:0;background:none;font-size:1.2rem;cursor:pointer}
+label{display:grid;gap:.25rem;font-weight:700}
+input,textarea{min-height:46px;padding:.6rem .9rem;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:400}
+textarea{min-height:76px;resize:vertical}
+.sec{border-top:2px dashed var(--line);padding-top:.8rem;display:grid;gap:.6rem}
+.inl{display:flex;gap:.5rem}.inl input{flex:1;min-width:0}
+.inl .mini{white-space:nowrap}
+.err{color:var(--accent);font-weight:700;margin:0}
+.warn{background:var(--bg);border-radius:12px;padding:.8rem;display:grid;gap:.5rem}
+.big{font-family:"Young Serif",Georgia,serif;font-size:2rem;line-height:1}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:var(--card);padding:.6rem 1.1rem;border-radius:999px;max-width:90%;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1rem;margin-top:1rem;display:grid;gap:.8rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script>
+/* All amounts on the wire are whole sen (650 = RM 6.50). The page converts for display only. */
+function desk(){return{
+  items:[], loading:true, loadErr:'', toast:'', flash:{},
+  edit:null, isNew:false, err:'', busy:false, confirmDisc:false, discIn:'', stockIn:'',
+  pics:['#f6d98b','#bfe0c8','#f2c1b8','#a9d9b8'],
+
+  // ---- talking to the Go API ----
+  async api(method,path,body){
+    const r=await fetch('/api/items'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    let d=null; try{d=await r.json()}catch(e){}
+    if(!r.ok) throw new Error((d&&d.error)||('Server said '+r.status));
+    return d;
+  },
+  async load(quiet){
+    try{this.items=await this.api('GET',''); this.loadErr=''}
+    catch(e){ if(!quiet) this.loadErr="Can't reach the API ("+e.message+"). Open this page from the owner server, not as a local file." }
+    this.loading=false;
+  },
+  init(){ this.load(); setInterval(()=>{ if(!this.edit) this.load(true) },15000); },
+
+  // ---- helpers ----
+  rm(n){return (n/100).toFixed(2)},
+  sen(s){const n=parseFloat(String(s).replace(',','.')); return isNaN(n)?NaN:Math.round(n*100)},
+  put(u){const k=this.items.findIndex(i=>i.id===u.id); k<0?this.items.push(u):this.items.splice(k,1,u)},
+  pulse(id){this.flash[id]=true; setTimeout(()=>this.flash[id]=false,900)},
+  say(m){this.toast=m; clearTimeout(this._t); this._t=setTimeout(()=>this.toast='',2600)},
+  get cur(){return this.edit?this.items.find(i=>i.id===this.edit.id):null},
+  get summary(){const h=this.items.filter(i=>!i.active).length,o=this.items.filter(i=>!i.stock).length;
+    return this.items.length+' items, '+h+' hidden, '+o+' sold out'},
+
+  // ---- quick actions on the tiles ----
+  async step(i,d){ try{this.put(await this.api('POST','/'+i.id+'/stock/adjustment',{delta:d})); this.pulse(i.id)}catch(e){this.say(e.message)} },
+  async toggle(i){ try{this.put(await this.api('PUT','/'+i.id+'/active',{active:!i.active}))}catch(e){this.say(e.message)} },
+
+  // ---- editor sheet ----
+  open(i){this.isNew=false; this.err=''; this.confirmDisc=false; this.stockIn='';
+    this.discIn=i.discounted!==null?this.rm(i.discounted):'';
+    this.edit={id:i.id,name:i.name,description:i.description,price:this.rm(i.price),images:i.images.join('\n')}},
+  neu(){this.isNew=true; this.err=''; this.confirmDisc=false; this.edit={id:0,name:'',description:'',price:'',images:''}},
+  close(){this.edit=null; this.err=''; this.confirmDisc=false},
+
+  async save(){
+    const d=this.edit, price=this.sen(d.price); this.err='';
+    if(isNaN(price)) return this.err='Enter a price like 6.50';
+    const c=this.cur;
+    if(!this.isNew && !this.confirmDisc && c.discounted!==null && price<c.discounted){ this.confirmDisc=true; return }
+    this.confirmDisc=false; this.busy=true;
+    const body={name:d.name.trim(),description:d.description.trim(),price,images:d.images.split('\n').map(s=>s.trim()).filter(Boolean)};
+    try{
+      const u=this.isNew ? await this.api('POST','',body) : await this.api('PUT','/'+d.id,body);
+      this.put(u);
+      if(this.isNew){this.open(u); this.say('Added. Now set its stock.')} else {this.discIn=u.discounted!==null?this.rm(u.discounted):''; this.say('Saved')}
+    }catch(e){this.err=e.message}
+    this.busy=false;
+  },
+  async setStock(){
+    const n=parseInt(this.stockIn,10); this.err='';
+    if(isNaN(n)||n<0) return this.err='Enter the stock as a whole number, 0 or more';
+    try{this.put(await this.api('PUT','/'+this.edit.id+'/stock',{stock:n})); this.stockIn=''; this.say('Stock set')}catch(e){this.err=e.message}
+  },
+  async setDisc(clear){
+    this.err=''; let v=null;
+    if(!clear){ v=this.sen(this.discIn); if(isNaN(v)||v<0) return this.err='Enter a discounted price like 5.00' }
+    try{this.put(await this.api('PUT','/'+this.edit.id+'/discount',{discounted:v})); if(clear)this.discIn=''; this.say(clear?'Discount removed':'Discount set')}catch(e){this.err=e.message}
+  }
+}}
+</script>
+</head>
+<body x-data="desk()">
+
+<header class="top">
+  <h1>Kitchen desk</h1>
+  <button class="newbtn" @click="neu()">+ New item</button>
+</header>
+
+<main>
+  <p class="muted" x-show="!loading && !loadErr" x-text="summary" x-cloak></p>
+  <p class="muted" x-show="loading">Loading...</p>
+
+  <div class="card" x-show="loadErr" x-cloak>
+    <p style="margin:0" x-text="loadErr"></p>
+    <button class="btn" @click="loading=true; load()">Try again</button>
+  </div>
+
+  <div class="grid">
+    <template x-for="i in items" :key="i.id">
+      <article class="tile" :class="{hid:!i.active}">
+        <div class="pic" :style="`background:${pics[i.id%4]}`">
+          <template x-if="i.images.length"><img :src="i.images[0]" alt=""></template>
+          <template x-if="!i.images.length"><span>🥖</span></template>
+          <span class="tag" x-show="!i.active" x-cloak>Hidden</span>
+          <span class="stock" :class="{out:!i.stock,flash:flash[i.id]}" x-text="i.stock?i.stock+' left':'Sold out'"></span>
+        </div>
+        <div class="body">
+          <div class="row">
+            <h2 x-text="i.name"></h2>
+            <span><s x-show="i.discounted!==null" x-text="'RM '+rm(i.price)" x-cloak></s><b x-text="'RM '+rm(i.discounted!==null?i.discounted:i.price)"></b></span>
+          </div>
+          <p x-text="i.description" x-show="i.description"></p>
+          <div class="acts">
+            <div class="step"><button @click="step(i,-1)" aria-label="Remove one">−</button><span x-text="i.stock"></span><button @click="step(i,1)" aria-label="Add one">+</button></div>
+            <button class="mini" @click="open(i)">Edit</button>
+            <button class="mini" @click="toggle(i)" x-text="i.active?'Hide':'Show'"></button>
+          </div>
+        </div>
+      </article>
+    </template>
+  </div>
+  <p class="muted" x-show="!loading && !loadErr && !items.length" x-cloak>No items yet. Add your first one with the button above.</p>
+</main>
+
+<!-- EDIT / NEW SHEET -->
+<div class="back" x-show="edit" x-transition.opacity @click="close()" x-cloak></div>
+<div class="sheet" x-show="edit" x-cloak role="dialog" aria-label="Item editor"
+     x-transition:enter="tr" x-transition:enter-start="off" x-transition:enter-end="on"
+     x-transition:leave="tr" x-transition:leave-start="on" x-transition:leave-end="off">
+  <template x-if="edit"><div>
+    <div class="row"><h2 x-text="isNew?'New item':'Edit item'"></h2><button class="x" @click="close()" aria-label="Close">✕</button></div>
+    <p class="err" x-show="err" x-text="err" role="alert"></p>
+
+    <label>Name<input x-model="edit.name"></label>
+    <label>Description<textarea x-model="edit.description"></textarea></label>
+    <label>Price (RM)<input x-model="edit.price" inputmode="decimal" placeholder="6.50"></label>
+    <label>Image links, one per line<textarea x-model="edit.images"></textarea></label>
+
+    <div class="warn" x-show="confirmDisc" x-cloak>
+      <span>The new price is lower than the current discount (RM <b x-text="cur && cur.discounted!==null ? rm(cur.discounted) : ''"></b>). Saving will remove the discount.</span>
+      <button class="btn" @click="save()">Save and remove discount</button>
+      <button class="btn ghost" @click="confirmDisc=false">Keep editing</button>
+    </div>
+    <button class="btn" x-show="!confirmDisc" @click="save()" :disabled="busy" x-text="isNew?'Add item':'Save changes'"></button>
+
+    <template x-if="!isNew && cur">
+      <div style="display:grid;gap:.8rem">
+        <div class="sec">
+          <h3>Stock</h3>
+          <div><span class="big" x-text="cur.stock"></span> <span class="muted">available to sell</span></div>
+          <div class="inl"><input x-model="stockIn" inputmode="numeric" placeholder="Set exact number" aria-label="Set exact stock"><button class="mini" @click="setStock()">Set</button></div>
+        </div>
+        <div class="sec">
+          <h3>Discount</h3>
+          <div class="inl"><input x-model="discIn" inputmode="decimal" placeholder="Discounted price, RM" aria-label="Discounted price"><button class="mini" @click="setDisc(false)">Set</button><button class="mini" @click="setDisc(true)" x-show="cur.discounted!==null">Remove</button></div>
+        </div>
+        <div class="sec">
+          <h3>Visibility</h3>
+          <button class="btn ghost" @click="toggle(cur)" x-text="cur.active?'Hide from customers':'Show to customers'"></button>
+        </div>
+      </div>
+    </template>
+  </div></template>
+</div>
+
+<div class="toast" x-show="toast" x-transition x-text="toast" x-cloak></div>
+</body>
+</html>
