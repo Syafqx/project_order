@@ -61,6 +61,7 @@ const schema = `
 		name                TEXT NOT NULL,
 		phone_num           TEXT NOT NULL
 								CHECK (phone_num GLOB '+[0-9]*'),
+		token 				TEXT NOT NULL UNIQUE,
 
 		cancelled_reason    TEXT DEFAULT NULL -- Can be NULL if the order is completed. Just some additional information. You can leave it NULL too if you're *lazy*.
 	) STRICT;
