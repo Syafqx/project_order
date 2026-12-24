@@ -76,6 +76,7 @@ const schema = `
 	CREATE TABLE IF NOT EXISTS order_items (
 		order_id            INTEGER NOT NULL REFERENCES orders(id),
 		item_id             INTEGER NOT NULL REFERENCES items(id),
+		item_name 			TEXT 	NOT NULL,  -- This is to keep track of the item_name during the order.
 		qty                 INTEGER NOT NULL CHECK (qty > 0),
 		unit_price          INTEGER NOT NULL CHECK (unit_price >= 0),
 		PRIMARY KEY         (order_id, item_id)
