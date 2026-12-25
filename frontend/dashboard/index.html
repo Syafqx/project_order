@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lazart's Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1><span>Hello,</span> T2Q</h1>
+        <time datetime="2026-12-26">Saturday, 26 Dec</time>
+    </header>
+
+    <main>
+    <section aria-labelledby="today-title">
+        <h2 id="today-title" class="sr-only">Today at a glance</h2>
+
+        <article class="revenue">
+        <h3>Today's revenue</h3>
+        <p class="amount">RM102.90</p>
+        <p>+12% <span>compared to the previous day</span></p>
+        <svg role="img" aria-label="Revenue for the last 7 days"><!-- sparkline --></svg>
+        </article>
+
+        <dl class="stats">
+        <div><dt>Total orders</dt><dd>18</dd></div>
+        <div><dt>Pending</dt><dd>4</dd></div>
+        <div><dt>Preparing</dt><dd>3</dd></div>
+        <div><dt>Ready for pickup</dt><dd>2</dd></div>
+        </dl>
+    </section>
+
+    <section aria-labelledby="attention-title">
+        <div class="section-head">
+        <h2 id="attention-title">Orders needing attention <span>6</span></h2>
+        <a href="#orders">View all</a>
+        </div>
+        <ul>
+        <li>
+            <a href="#orders/123">
+            <img src="bun.webp" alt="">
+            <strong>Mahmood Abas</strong>
+            <span>2 items</span>
+            <span class="status">Pending</span>
+            </a>
+        </li>
+        </ul>
+    </section>
+    </main>
+
+    <nav aria-label="Main">
+    <a href="#overview" aria-current="page">Overview</a>
+    <a href="#orders">Orders</a>
+    <a href="#menu">Menu</a>
+    </nav>
+</body>
+</html>
