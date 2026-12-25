@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="64"
+   height="64"
+   viewBox="0 0 16.933332 16.933334"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   sodipodi:docname="message.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     showgrid="false"
+     inkscape:zoom="4.5898437"
+     inkscape:cx="-68.738724"
+     inkscape:cy="21.024681"
+     inkscape:window-width="2560"
+     inkscape:window-height="1377"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg1">
+    <inkscape:page
+       x="0"
+       y="0"
+       width="16.933332"
+       height="16.933334"
+       id="page5"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <path
+     d="M 0.79537111,5.0635417 5.4406981,8.1546854 c 1.093611,0.7276733 1.640447,1.0915521 2.231393,1.2329523 0.522329,0.1248944 1.06682,0.1248944 1.589151,0 0.590945,-0.1414002 1.1378229,-0.505279 2.2314089,-1.2329523 L 16.137963,5.0635417 M 3.5229421,14.422137 h 9.8874469 c 0.954736,0 1.432146,0 1.796789,-0.18547 0.320745,-0.163095 0.58157,-0.423434 0.744968,-0.743583 0.185817,-0.363964 0.185817,-0.840487 0.185817,-1.793448 V 5.2336979 c 0,-0.9529601 0,-1.4294486 -0.185817,-1.7934299 C 15.788748,3.1200935 15.527923,2.8597884 15.207178,2.6966597 14.842535,2.5111977 14.365125,2.5111977 13.410389,2.5111977 H 3.5229421 c -0.954734,0 -1.432112,0 -1.796771,0.185462 -0.32077,0.1631287 -0.58156,0.4234338 -0.74499299,0.7436083 -0.185807,0.3639813 -0.185807,0.8404613 -0.185807,1.7934299 v 6.4659381 c 0,0.952961 0,1.429484 0.185807,1.793448 0.16343299,0.320149 0.42422299,0.580488 0.74499299,0.743583 0.364659,0.18547 0.842027,0.18547 1.796771,0.18547 z"
+     stroke="#000000"
+     stroke-width="17.6389"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     id="path1-2"
+     style="fill:none;stroke-width:1.5875;stroke-dasharray:none"
+     inkscape:label="message" />
+</svg>
