@@ -1,3 +1,88 @@
+/* ========== CSS RESET START ========== */
+
+/* 1. Use a more-intuitive box-sizing model */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* 2. Remove default margin */
+*:not(dialog) {
+  margin: 0;
+}
+
+/* 3. Improve text rendering and line-height */
+body {
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 4. Make media responsive by default */
+img, picture, video, canvas, svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* 5. Inherit fonts for form controls */
+input, button, textarea, select {
+  font: inherit;
+}
+
+/* 6. Avoid text overflows and improve wrapping */
+p, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+
+/* ========== CSS RESET END ========== */
+
+
+:root {
+  /* Raw Palette */
+  --palette-green-900: #14231B; /* Color1 */
+  --palette-green-700: #1D3226; /* Color2 */
+  --palette-green-500: #2D4A38; /* Color3: Ready for hover, borders, or future use */
+  --palette-coral-500: #EF6A5C; /* Color4 */
+  --palette-cream-200: #E9D9C5; /* Color5 */
+  --palette-cream-100: #F6F3EC; /* Color6 */
+
+  /* Active UI Tokens */
+  --bg-main:       var(--palette-green-900);
+  --bg-surface:    var(--palette-green-700);
+  --accent-alert:  var(--palette-coral-500);
+  --text-primary:  var(--palette-cream-100);
+
+  /* Lighting & Effects */
+  --lighting-inner: var(--palette-cream-200);
+}
+
+body {
+  background: var(--bg-main);
+
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  color: var(--text-primary);
+}
+
+
 .card {
   width: 300px;
   padding: 4rem;
